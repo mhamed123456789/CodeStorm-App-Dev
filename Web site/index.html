@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeStorm | Official Website</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            -webkit-font-smoothing: antialiased;
+        }
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.12;
+            pointer-events: none;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            transform: translateZ(0);
+        }
+        .glass-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(251, 191, 36, 0.4);
+        }
+        /* Custom Toast Animation */
+        #toast {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between relative overflow-x-hidden">
+
+    <!-- Matrix Background Canvas -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed top-5 right-5 z-50 transform translate-y-[-200%] opacity-0 bg-slate-900 border border-amber-500/40 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+        <span id="toastIcon" class="text-amber-400 text-lg">⚡</span>
+        <p id="toastMsg" class="text-xs font-semibold text-slate-200">Notification message here</p>
+    </div>
+
+    <!-- Welcome Popup Modal -->
+    <div id="welcomeModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
+        <div class="glass-card max-w-md w-full p-6 rounded-3xl text-center relative shadow-2xl border border-amber-500/30">
+            <div class="text-4xl mb-3">⚡</div>
+            <h3 class="text-2xl font-extrabold text-amber-400 mb-2">Welcome to CodeStorm!</h3>
+            <p class="text-slate-300 text-sm mb-6">
+                Explore our developer projects, download the latest tools, and join our active Discord community.
+            </p>
+            <div class="flex gap-3">
+                <a href="https://discord.gg/9bjFW6XHr" target="_blank" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition text-sm flex items-center justify-center gap-2">
+                    <i class="fa-brands fa-discord"></i> Join Discord
+                </a>
+                <button id="closeModal" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 rounded-xl transition text-sm">
+                    Explore Site
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review Popup Modal -->
+    <div id="reviewModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4 hidden">
+        <div class="glass-card max-w-xl w-full p-8 rounded-3xl relative shadow-2xl border border-amber-500/30 text-left">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-amber-400">Leave Your Review</h3>
+                <button id="closeReviewModal" class="text-slate-400 hover:text-white text-lg font-bold">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-slate-400 text-xs mb-6">Share your experience with CodeStorm!</p>
+            
+            <form id="reviewForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Your Name</label>
+                    <input type="text" id="revName" required class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-400 text-slate-100" placeholder="Enter your name...">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Rating (1 to 5 Stars)</label>
+                    <select id="revStars" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-400 text-slate-100">
+                        <option value="5">⭐⭐⭐⭐⭐ (5 Stars - Amazing)</option>
+                        <option value="4">⭐⭐⭐⭐ (4 Stars - Great)</option>
+                        <option value="3">⭐⭐⭐ (3 Stars - Good)</option>
+                        <option value="2">⭐⭐ (2 Stars - Fair)</option>
+                        <option value="1">⭐ (1 Star - Bad)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Your Review</label>
+                    <textarea id="revText" rows="3" required class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-400 text-slate-100" placeholder="Write what you think..."></textarea>
+                </div>
+                <button type="submit" id="revBtn" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3 rounded-lg transition text-sm">
+                    Post Review ⭐
+                </button>
+            </form>
+            <p id="revStatus" class="text-center text-xs mt-3 hidden"></p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="max-w-5xl mx-auto w-full p-6 flex justify-between items-center relative z-10">
+        <div class="text-2xl font-extrabold text-amber-400 tracking-wider">⚡ CodeStorm</div>
+        <nav class="flex items-center space-x-3 sm:space-x-5 text-sm font-semibold">
+            <a href="#about" class="hover:text-amber-400 transition hidden sm:inline">About</a>
+            <a href="#reviews" class="hover:text-amber-400 transition hidden sm:inline">Reviews</a>
+            <a href="#download" class="hover:text-amber-400 transition">Download</a>
+            <a href="#support" class="hover:text-amber-400 transition">Support</a>
+            
+            <!-- Discord Header Button -->
+            <a href="https://discord.gg/9bjFW6XHr" target="_blank" class="bg-indigo-600 hover:bg-indigo-700 text-white p-2.5 sm:px-3 sm:py-2 rounded-xl transition flex items-center gap-2 shadow-lg" title="Join Discord">
+                <i class="fa-brands fa-discord text-lg"></i>
+                <span class="hidden md:inline">Discord</span>
+            </a>
+
+            <button id="shareBtn" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-400 p-2.5 sm:px-3 sm:py-2 rounded-xl transition flex items-center gap-2 shadow-lg" title="Share Website">
+                <i class="fa-solid fa-share-nodes"></i>
+                <span class="hidden md:inline">Share</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-6 py-12 text-center relative z-10">
+        <h1 class="text-4xl md:text-6xl font-extrabold mb-6 tracking-tight">
+            Welcome to <span class="text-amber-400">CodeStorm</span>
+        </h1>
+        <p class="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto mb-10">
+            The ultimate coding-inspired experience. Fast, lightweight, and built with passion. Download now and dive into the storm!
+        </p>
+        
+        <div id="download" class="flex flex-col items-center justify-center gap-4">
+            <!-- Download Button -->
+            <a id="downloadBtn" href="CodeStorm-Setup.exe" download="CodeStorm-Setup.exe" type="application/vnd.microsoft.portable-executable" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-8 py-4 rounded-xl shadow-lg transition transform hover:-translate-y-1 cursor-pointer inline-flex items-center gap-2">
+                <i class="fa-solid fa-download"></i> Download CodeStorm Setup.exe
+            </a>
+            
+            <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 px-4 py-2 rounded-full text-xs text-slate-300 shadow-inner">
+                <span>🔥</span>
+                <span id="counter" class="font-bold text-amber-400">0</span>
+                <span>Downloads</span>
+            </div>
+
+            <p id="downloadStatus" class="text-xs text-slate-400">Click to download the CodeStorm installer and start setup.</p>
+        </div>
+
+        <!-- About Cards -->
+        <div id="about" class="mt-24 grid md:grid-cols-3 gap-6 text-left">
+            <div class="glass-card p-6 rounded-2xl">
+                <div class="text-amber-400 text-2xl mb-2">🚀</div>
+                <h3 class="font-bold text-lg mb-1">High Performance</h3>
+                <p class="text-slate-400 text-sm">Optimized for speed and designed to run smoothly on any machine.</p>
+            </div>
+            <div class="glass-card p-6 rounded-2xl">
+                <div class="text-amber-400 text-2xl mb-2">🦉</div>
+                <h3 class="font-bold text-lg mb-1">Unique Design</h3>
+                <p class="text-slate-400 text-sm">Crafted with a custom look and a sleek developer vibe.</p>
+            </div>
+            <div class="glass-card p-6 rounded-2xl">
+                <div class="text-amber-400 text-2xl mb-2">🛠️</div>
+                <h3 class="font-bold text-lg mb-1">Active Updates</h3>
+                <p class="text-slate-400 text-sm">Constantly improving with feedback from players like you.</p>
+            </div>
+        </div>
+
+        <!-- User Reviews Section -->
+        <div id="reviews" class="mt-24 text-left">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-extrabold text-amber-400">What People Say</h2>
+                <p class="text-slate-400 text-sm mt-1">Trusted by developers and community members.</p>
+                
+                <button id="openReviewModal" class="mt-6 bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-400 px-6 py-3 rounded-xl transition text-sm font-bold shadow-lg inline-flex items-center gap-2">
+                    <i class="fa-solid fa-pen-nib"></i> Write a Review ✍️
+                </button>
+            </div>
+
+            <!-- Reviews Grid -->
+            <div id="reviewsContainer" class="grid md:grid-cols-2 gap-6 mb-12">
+                <div class="glass-card p-6 rounded-2xl">
+                    <div class="flex items-center gap-1 text-amber-400 mb-3 text-sm">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="text-slate-300 text-sm italic mb-4">"Incredible tools and smooth setup! The design and speed of CodeStorm are top-notch."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-xs">A</div>
+                        <span class="text-xs font-semibold text-slate-200">Amine Dev</span>
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-2xl">
+                    <div class="flex items-center gap-1 text-amber-400 mb-3 text-sm">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="text-slate-300 text-sm italic mb-4">"Super clean interface and active support on Discord. Highly recommend checking it out!"</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-xs">M</div>
+                        <span class="text-xs font-semibold text-slate-200">Mehdi Gamer</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bug Report & Feedback Section -->
+        <div id="support" class="mt-24 glass-card p-8 rounded-3xl text-left max-w-xl mx-auto">
+            <h2 class="text-2xl font-bold mb-2 text-amber-400">Report & Suggestions</h2>
+            <p class="text-slate-400 text-sm mb-6">Found a bug or have an idea? Send it to our team!</p>
+            
+            <form id="bugForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Your Name</label>
+                    <input type="text" id="username" required class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-400 text-slate-100" placeholder="Enter your name...">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">The Problem / Bug</label>
+                    <textarea id="problem" rows="3" required class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-400 text-slate-100" placeholder="What went wrong?"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">What should we do? (Suggestion)</label>
+                    <textarea id="suggestion" rows="3" required class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-400 text-slate-100" placeholder="How should we fix or improve it?"></textarea>
+                </div>
+                <button type="submit" id="sendBtn" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3 rounded-lg transition">
+                    Send to Discord 🚀
+                </button>
+            </form>
+            <p id="statusMsg" class="text-center text-xs mt-3 hidden"></p>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-slate-500 text-sm border-t border-slate-900 relative z-10">
+        &copy; 2026 CodeStorm. All rights reserved.
+    </footer>
+
+    <!-- Script -->
+    <script>
+        const webhookURL = "https://discord.com/api/webhooks/1541227605536014436/4jY4xob4E1sjrW0VFxSRhNtgrhPxJWp1rSYg2B-RUNWL03KdlyxcLA4oRrBAXfScANq1";
+
+        // --- Toast Notification Helper ---
+        function showToast(message, icon = "⚡") {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = message;
+            toastIcon.textContent = icon;
+
+            toast.classList.remove('translate-y-[-200%]', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-[-200%]', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- Welcome Modal Script ---
+        const welcomeModal = document.getElementById('welcomeModal');
+        document.getElementById('closeModal').addEventListener('click', () => {
+            welcomeModal.style.display = 'none';
+        });
+
+        // --- Review Modal Toggle Script ---
+        const reviewModal = document.getElementById('reviewModal');
+        document.getElementById('openReviewModal').addEventListener('click', () => {
+            reviewModal.classList.remove('hidden');
+        });
+        document.getElementById('closeReviewModal').addEventListener('click', () => {
+            reviewModal.classList.add('hidden');
+        });
+        window.addEventListener('click', (e) => {
+            if (e.target === reviewModal) {
+                reviewModal.classList.add('hidden');
+            }
+        });
+
+        // --- Share Website Script ---
+        document.getElementById('shareBtn').addEventListener('click', () => {
+            navigator.clipboard.writeText(window.location.href);
+            showToast('Website link copied to clipboard!', '🔗');
+        });
+
+        // --- Optimized Matrix Rain Effect Script ---
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const characters = '0123456789ABCDEF⚡CODESTORM<>{}[]*+-/\\';
+        const fontSize = 16;
+        let columns = canvas.width / fontSize;
+        let drops = [];
+        for (let i = 0; i < columns; i++) {
+            drops[i] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(3, 7, 18, 0.12)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = characters.charAt(Math.floor(Math.random() * characters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        let matrixInterval = setInterval(drawMatrix, 60);
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                clearInterval(matrixInterval);
+            } else {
+                matrixInterval = setInterval(drawMatrix, 60);
+            }
+        });
+
+        // --- Download Counter & Webhook Script ---
+        const counterEl = document.getElementById('counter');
+        let downloads = localStorage.getItem('codestorm_downloads_v7');
+        if (!downloads) {
+            downloads = 0;
+            localStorage.setItem('codestorm_downloads_v7', downloads);
+        } else {
+            downloads = parseInt(downloads);
+        }
+        counterEl.textContent = downloads.toLocaleString();
+
+        document.getElementById('downloadBtn').addEventListener('click', async function() {
+            downloads++;
+            localStorage.setItem('codestorm_downloads_v7', downloads);
+            counterEl.textContent = downloads.toLocaleString();
+
+            const payload = {
+                embeds: [{
+                    title: "📥 File Downloaded - CodeStorm",
+                    color: 5763719,
+                    description: "Someone just clicked to download the CodeStorm Setup executable package!",
+                    fields: [{ name: "📊 Total Downloads", value: `${downloads.toLocaleString()} downloads`, inline: true }],
+                    timestamp: new Date().toISOString()
+                }]
+            };
+
+            try {
+                await fetch(webhookURL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                console.log("Webhook error: ", err);
+            }
+        });
+
+        // --- Reviews System & Webhook ---
+        const reviewsContainer = document.getElementById('reviewsContainer');
+        
+        function loadReviews() {
+            let savedReviews = JSON.parse(localStorage.getItem('codestorm_reviews')) || [];
+            savedReviews.forEach(rev => {
+                appendReviewToDOM(rev.name, rev.stars, rev.text);
+            });
+        }
+
+        function appendReviewToDOM(name, stars, text) {
+            let starsHtml = '';
+            for(let i=0; i<stars; i++) { starsHtml += '<i class="fa-solid fa-star"></i>'; }
+            
+            const firstLetter = name.charAt(0).toUpperCase();
+            const reviewCard = document.createElement('div');
+            reviewCard.className = "glass-card p-6 rounded-2xl";
+            reviewCard.innerHTML = `
+                <div class="flex items-center gap-1 text-amber-400 mb-3 text-sm">${starsHtml}</div>
+                <p class="text-slate-300 text-sm italic mb-4">"${text}"</p>
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-xs">${firstLetter}</div>
+                    <span class="text-xs font-semibold text-slate-200">${name}</span>
+                </div>
+            `;
+            reviewsContainer.appendChild(reviewCard);
+        }
+        loadReviews();
+
+        document.getElementById('reviewForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('revName').value;
+            const stars = parseInt(document.getElementById('revStars').value);
+            const text = document.getElementById('revText').value;
+            const revStatus = document.getElementById('revStatus');
+            const revBtn = document.getElementById('revBtn');
+
+            revBtn.textContent = "Posting...";
+            revBtn.disabled = true;
+
+            let savedReviews = JSON.parse(localStorage.getItem('codestorm_reviews')) || [];
+            savedReviews.push({ name, stars, text });
+            localStorage.setItem('codestorm_reviews', JSON.stringify(savedReviews));
+
+            appendReviewToDOM(name, stars, text);
+
+            const payload = {
+                embeds: [{
+                    title: "⭐ New User Review - CodeStorm",
+                    color: 16761035,
+                    fields: [
+                        { name: "👤 User Name", value: name, inline: false },
+                        { name: "⭐ Rating", value: `${stars} / 5 Stars`, inline: false },
+                        { name: "💬 Review", value: text, inline: false }
+                    ],
+                    timestamp: new Date().toISOString()
+                }]
+            };
+
+            try {
+                await fetch(webhookURL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                console.log("Webhook error");
+            } finally {
+                showToast("Review posted successfully!", "✅");
+                reviewModal.classList.add('hidden');
+                document.getElementById('reviewForm').reset();
+
+                revBtn.textContent = "Post Review ⭐";
+                revBtn.disabled = false;
+            }
+        });
+
+        // --- Bug Report Form Webhook ---
+        document.getElementById('bugForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const problem = document.getElementById('problem').value;
+            const suggestion = document.getElementById('suggestion').value;
+            const statusMsg = document.getElementById('statusMsg');
+            const sendBtn = document.getElementById('sendBtn');
+
+            sendBtn.textContent = "Sending...";
+            sendBtn.disabled = true;
+
+            const payload = {
+                embeds: [{
+                    title: "🚨 New Feedback & Bug Report - CodeStorm",
+                    color: 16761035,
+                    fields: [
+                        { name: "👤 User Name", value: username, inline: false },
+                        { name: "💬 The Problem", value: problem, inline: false },
+                        { name: "🛠️ What We Should Do", value: suggestion, inline: false }
+                    ],
+                    timestamp: new Date().toISOString()
+                }]
+            };
+
+            try {
+                await fetch(webhookURL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                console.log("Webhook error");
+            } finally {
+                showToast("Sent successfully to Discord!", "🚀");
+                document.getElementById('bugForm').reset();
+
+                sendBtn.textContent = "Send to Discord 🚀";
+                sendBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
